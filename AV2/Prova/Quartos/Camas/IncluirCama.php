@@ -9,25 +9,35 @@ if ($conn->connect_error) {
 }
 
 $id_quarto = $_GET["id_quarto"];
-$beliche = $_GET["beliche"];
-$exposicao_sol = $_GET["exposicao_sol"];
+$tipo_cama = $_GET["tipo_cama"];
+$localizacao = $_GET["localizacao"];
+$sol = $_GET["sol"];
+$observacoes = $_GET["observacoes"];
 $retorno = false;
 
-$sqlCount = "SELECT COUNT(*) AS qtd FROM camas WHERE id_quarto = $id_quarto";
-$resCount = $conn->query($sqlCount);
-$rowCount = $resCount->fetch_assoc();
+$sqlQuarto = "SELECT capacidade FROM quartos WHERE id = $id_quarto";
+$resQuarto = $conn->query($sqlQuarto);
 
-if ($rowCount["qtd"] < 8) {
-    $sqlCama = "INSERT INTO camas (id_quarto) VALUES ($id_quarto)";
-    $resCama = $conn->query($sqlCama);
+if ($resQuarto->num_rows > 0) {
+    $rowQuarto = $resQuarto->fetch_assoc();
+    $capacidadeMax = $rowQuarto["capacidade"];
 
-    if ($resCama === true) {
-        $id_cama = $conn->insert_id;
-        $sqlCarac = "INSERT INTO caracteristicas_cama (id_cama, beliche, exposicao_sol) VALUES ($id_cama, $beliche, $exposicao_sol)";
-        $resCarac = $conn->query($sqlCarac);
+    $sqlCount = "SELECT COUNT(*) AS qtd FROM camas WHERE id_quarto = $id_quarto";
+    $resCount = $conn->query($sqlCount);
+    $rowCount = $resCount->fetch_assoc();
 
-        if ($resCarac === true) {
-            $retorno = true;
+    if ($rowCount["qtd"] < $capacidadeMax) {
+        $sqlCama = "INSERT INTO camas (id_quarto) VALUES ($id_quarto)";
+        $resCama = $conn->query($sqlCama);
+
+        if ($resCama === true) {
+            $id_cama = $conn->insert_id;
+            $sqlCarac = "INSERT INTO caracteristicas_cama (id_cama, tipo_cama, localizacao, sol, observacoes) VALUES ($id_cama, '$tipo_cama', '$localizacao', '$sol', '$observacoes')";
+            $resCarac = $conn->query($sqlCarac);
+
+            if ($resCarac === true) {
+                $retorno = true;
+            }
         }
     }
 }

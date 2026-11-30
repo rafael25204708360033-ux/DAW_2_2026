@@ -10,14 +10,16 @@ if ($conn->connect_error) {
 
 $id_cama = $_GET["id_cama"];
 $id_quarto = $_GET["id_quarto"];
-$beliche = $_GET["beliche"];
-$exposicao_sol = $_GET["exposicao_sol"];
+$tipo_cama = $_GET["tipo_cama"];
+$localizacao = $_GET["localizacao"];
+$sol = $_GET["sol"];
+$observacoes = $_GET["observacoes"];
 $retorno = false;
 
 $sqlCama = "UPDATE camas SET id_quarto = $id_quarto WHERE id = $id_cama";
 $resCama = $conn->query($sqlCama);
 
-$sqlCarac = "UPDATE caracteristicas_cama SET beliche = $beliche, exposicao_sol = $exposicao_sol WHERE id_cama = $id_cama";
+$sqlCarac = "UPDATE caracteristicas_cama SET tipo_cama = '$tipo_cama', localizacao = '$localizacao', sol = '$sol', observacoes = '$observacoes' WHERE id_cama = $id_cama";
 $resCarac = $conn->query($sqlCarac);
 
 if ($resCama === true && $resCarac === true) {
@@ -26,4 +28,4 @@ if ($resCama === true && $resCarac === true) {
 
 $conn->close();
 echo json_encode($retorno);
-?>
+?>  
