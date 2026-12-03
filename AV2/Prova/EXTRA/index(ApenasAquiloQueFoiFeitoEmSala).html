@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Reserva de Camas</title>
+    <script>
+        let usuarioAtual = null;
+
+        //login/cadastro devem ficar +- acima daqui
+        
+        //QUARTOS
+        function telaQuartos() {
+            document.getElementById("msg").innerHTML = "";
+            let isAdmin = (usuarioAtual != null && usuarioAtual.tipo == "admin");
+            let formAdmin = "";
+
+            if (isAdmin) {
+                formAdmin = `
+                    <h2>Gerenciar Quartos (Admin)</h2>
+                    ID Quarto (Alterar/Excluir): <input type="text" id="q_id"><br><br>
+                    Capacidade do Quarto: 
+                    <select id="q_capacidade">
+                        <option value="4">4 Vagas (Com Banheiro)</option>
+                        <option value="8">8 Vagas (Sem Banheiro)</option>
+                        <option value="12">12 Vagas (Com Banheiro)</option>
+                    </select><br><br>
+                    <input type="button" value="Inserir Quarto" onclick="incluirQuarto()">
+                    <input type="button" value="Alterar Quarto" onclick="alterarQuarto()">
+                    <input type="button" value="Excluir Quarto" onclick="excluirQuarto()">
+                    <hr>
+                `;
+            }
+
+            document.getElementById("conteudo").innerHTML = formAdmin + `
+                <h2>Tabela de Quartos</h2>
+                <div id="tabela_quartos"></div>
+            `;
+            listarQuartos();
+        }
+        
+
+        //Incluir Quartos
+        function incluirQuarto() {
+            let cap = document.getElementById("q_capacidade").value;
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Quarto inserido!";
+                        listarQuartos();
+                    }
+                }
+            }
+            xmlhttp.open("GET", "IncluirQuarto.php?capacidade=" + cap, true);
+            xmlhttp.send();
+        }
+        
+        //alterar quarto aq
+
+        
+        //excluir quarto
+        
+
+        //listar quartos
+        function listarQuartos() {
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    let dados = JSON.parse(this.responseText);
+                    let html = "<table border='1'><tr><th>ID Quarto</th><th>Categoria (Capacidade)</th><th>Banheiro</th><th>Vagas Cadastradas</th></tr>";
+                    for (let i = 0; i < dados.length; i++) {
+                        let banTexto = (dados[i].banheiro == 1) ? "Com Banheiro" : "Sem Banheiro";
+                        html += "<tr><td>" + dados[i].id + "</td><td>" + dados[i].capacidade + " vagas</td><td>" + banTexto + "</td><td>" + dados[i].total_camas + " / " + dados[i].capacidade + "</td></tr>";
+                    }
+                    html += "</table>";
+                    document.getElementById("tabela_quartos").innerHTML = html;
+                }
+            }
+            xmlhttp.open("GET", "ListarQuartos.php", true);
+            xmlhttp.send();
+        }
+
+        //CAMAS
+        
+        //incluir cama
+         function incluirCama() {
+            let quarto = document.getElementById("c_quarto").value;
+            let tipo = document.getElementById("c_tipo").value;
+            let loc = document.getElementById("c_loc").value;
+            let sol = document.getElementById("c_sol").value;
+            let obs = document.getElementById("c_obs").value;
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Vaga inserida com sucesso!";
+                        listarCamas();
+                    } else {
+                        document.getElementById("msg").innerHTML = "Erro: Capacidade máxima do quarto atingida ou quarto inválido!";
+                    }
+                }
+            }
+            xmlhttp.open("GET", "IncluirCama.php?id_quarto=" + quarto + "&tipo_cama=" + encodeURIComponent(tipo) + "&localizacao=" + encodeURIComponent(loc) + "&sol=" + encodeURIComponent(sol) + "&observacoes=" + encodeURIComponent(obs), true);
+            xmlhttp.send();
+        }
+
+        //alterar cama
+        function alterarCama() {
+            let id = document.getElementById("c_id").value;
+            let quarto = document.getElementById("c_quarto").value;
+            let tipo = document.getElementById("c_tipo").value;
+            let loc = document.getElementById("c_loc").value;
+            let sol = document.getElementById("c_sol").value;
+            let obs = document.getElementById("c_obs").value;
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Vaga alterada!";
+                        listarCamas();
+                    }
+                }
+            }
+            xmlhttp.open("GET", "AlterarCama.php?id_cama=" + id + "&id_quarto=" + quarto + "&tipo_cama=" + encodeURIComponent(tipo) + "&localizacao=" + encodeURIComponent(loc) + "&sol=" + encodeURIComponent(sol) + "&observacoes=" + encodeURIComponent(obs), true);
+            xmlhttp.send();
+        }
+
+        //excluir cama
+        function excluirCama() {
+            let id = document.getElementById("c_id").value;
+            if (!confirm("Confirma excluir vaga ID " + id + "?")) return false;
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Vaga excluída!";
+                        listarCamas();
+                    }
+                }
+            }
+            xmlhttp.open("GET", "ExcluirCama.php?id_cama=" + id, true);
+            xmlhttp.send();
+        }
+
+        //listar
+        function listarCamas() {
+            let inicio = document.getElementById("filtro_inicio").value;
+            let dias = document.getElementById("filtro_dias").value;
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    let dados = JSON.parse(this.responseText);
+                    if (dados.length > 0) {
+                        let html = "<table border='1'><tr><th>ID Vaga</th><th>ID Quarto</th><th>Capacidade</th><th>Banheiro</th><th>Tipo Cama</th><th>Localização</th><th>Sol</th><th>Outras Peculiaridades</th></tr>";
+                        for (let i = 0; i < dados.length; i++) {
+                            let ban = (dados[i].banheiro == 1) ? "Com Banheiro" : "Sem Banheiro";
+                            html += "<tr><td>" + dados[i].id_cama + "</td><td>" + dados[i].id_quarto + "</td><td>" + dados[i].capacidade + " vagas</td><td>" + ban + "</td><td>" + dados[i].tipo_cama + "</td><td>" + dados[i].localizacao + "</td><td>" + dados[i].sol + "</td><td>" + dados[i].observacoes + "</td></tr>";
+                        }
+                        html += "</table>";
+                        document.getElementById("tabela_camas").innerHTML = html;
+                    } else {
+                        document.getElementById("tabela_camas").innerHTML = "<p>Nenhuma vaga disponível para o período selecionado.</p>";
+                    }
+                }
+            }
+            xmlhttp.open("GET", "ListarCamas.php?data_inicio=" + inicio + "&dias=" + dias, true);
+            xmlhttp.send();
+        }
+
+        //RESERVAS
+        
+        //Juntar reserva e pagmento
+        
+
+        //listar reserv
+        
+
+        //excl reserv
+        
+    </script>
+</head>
+<body onload="telaCamas()">
+    <h1>Albergue Almeida - Reserva de Vagas</h1>
+    <p id="info_usuario">Não logado (Visitante)</p>
+
+    <input type="button" value="Login / Cadastro" onclick="/*telaLogin()*/">
+    <input type="button" value="Quartos" onclick="telaQuartos()">
+    <input type="button" value="Consultar Vagas Disponíveis" onclick="telaCamas()">
+    <input type="button" value="Reservar / Pagamentos" onclick="/*telaReservas()*/">
+
+    <hr>
+    <div id="conteudo"></div>
+    <p id="msg"></p>
+</body>
+</html>
