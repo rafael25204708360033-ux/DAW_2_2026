@@ -56,9 +56,41 @@
         }
         
         //alterar quarto aq
+        function alterarQuarto() {
+            let id = document.getElementById("q_id").value;
+            let cap = document.getElementById("q_capacidade").value;
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Quarto alterado!";
+                        listarQuartos();
+                    }
+                }
+            }
+            xmlhttp.open("GET", "AlterarQuarto.php?id=" + id + "&capacidade=" + cap, true);
+            xmlhttp.send();
+        }
 
         
         //excluir quarto
+        function excluirQuarto() {
+            let id = document.getElementById("q_id").value;
+            if (!confirm("Confirma excluir quarto ID " + id + "?")) return false;
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Quarto excluído!";
+                        listarQuartos();
+                    } else {
+                        document.getElementById("msg").innerHTML = "Erro ao excluir (verifique se há vagas vinculadas)!";
+                    }
+                }
+            }
+            xmlhttp.open("GET", "ExcluirQuarto.php?id=" + id, true);
+            xmlhttp.send();
+        }
         
 
         //listar quartos
@@ -173,12 +205,85 @@
         //RESERVAS
         
         //Juntar reserva e pagmento
+        function reservarEPagar() {
+            if (usuarioAtual == null || usuarioAtual.id_cliente == null) {
+                document.getElementById("msg").innerHTML = "Faça login com uma conta de Cliente para reservar!";
+                return false;
+            }
+            let tipo = document.getElementById("r_tipo").value;
+            let alvo = document.getElementById("r_alvo").value;
+            let inicio = document.getElementById("r_inicio").value;
+            let dias = document.getElementById("r_dias").value;
+            let valor = document.getElementById("r_valor").value;
+            let cartao = document.getElementById("r_cartao").value;
+
+            if (alvo == "" || inicio == "" || dias == "" || valor == "" || cartao == "") {
+                document.getElementById("msg").innerHTML = "Preencha todos os campos da reserva e do cartão de crédito!";
+                return false;
+            }
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Pagamento no Cartão de Crédito aprovado! Reserva registrada.";
+                        listarReservasPagamentos();
+                    } else {
+                        document.getElementById("msg").innerHTML = "Erro ao registrar reserva!";
+                    }
+                }
+            }
+            xmlhttp.open("GET", "ReservarEPagar.php?id_cliente=" + usuarioAtual.id_cliente + "&tipo_reserva=" + tipo + "&id_alvo=" + encodeURIComponent(alvo) + "&data_inicio=" + inicio + "&dias=" + dias + "&valor_total=" + valor, true);
+            xmlhttp.send();
+        }
         
 
         //listar reserv
+        function listarReservasPagamentos() {
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    let dados = JSON.parse(this.responseText);
+
+                    let htmlRes = "<table border='1'><tr><th>ID Reserva</th><th>Cliente</th><th>ID Vaga</th><th>Check-in</th><th>Check-out</th><th>Cancelar</th></tr>";
+
+                    for (let i = 0; i < dados.reservas.length; i++) {
+                        htmlRes += "<tr><td>" + dados.reservas[i].id + "</td><td>" + dados.reservas[i].cliente + "</td><td>" + dados.reservas[i].id_cama + "</td><td>" + dados.reservas[i].data_inicio + "</td><td>" + dados.reservas[i].data_fim + "</td>";
+                        htmlRes += "<td><input type='button' value='Cancelar Reserva' onclick='excluirReserva(" + dados.reservas[i].id + ")'></td></tr>";
+                    }
+                    htmlRes += "</table>";
+                    document.getElementById("tabela_reservas").innerHTML = htmlRes;
+
+                    let htmlPag = "<table border='1'><tr><th>ID Pagamento</th><th>Cliente</th><th>IDs Reservas</th><th>Valor Total</th><th>Forma Pagamento</th></tr>";
+                    for (let j = 0; j < dados.pagamentos.length; j++) {
+                        htmlPag += "<tr><td>" + dados.pagamentos[j].id + "</td><td>" + dados.pagamentos[j].cliente + "</td><td>" + dados.pagamentos[j].ids_reservas + "</td><td>R$ " + dados.pagamentos[j].valor_total + "</td><td>" + dados.pagamentos[j].forma_pagamento + "</td></tr>";
+                    }
+                    htmlPag += "</table>";
+                    document.getElementById("tabela_pagamentos").innerHTML = htmlPag;
+                }
+            }
+            xmlhttp.open("GET", "ListarReservasPagamentos.php", true);
+            xmlhttp.send();
+        }
         
 
         //excl reserv
+        function excluirReserva(id) {
+            if (!confirm("Confirma cancelar reserva ID " + id + "?")) return false;
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    if (JSON.parse(this.responseText) == true) {
+                        document.getElementById("msg").innerHTML = "Reserva cancelada com sucesso!";
+                        listarReservasPagamentos();
+                    } else {
+                        document.getElementById("msg").innerHTML = "Cancelamento negado! Só é permitido até 3 dias antes do início do período.";
+                    }
+                }
+            }
+            xmlhttp.open("GET", "ExcluirReserva.php?id=" + id, true);
+            xmlhttp.send();
+        }
         
     </script>
 </head>
